@@ -1,5 +1,5 @@
 # =============================================================================
-# Visualizador de Fragmentación social. 
+# Visualizador de Fragmentación social.
 # =============================================================================
 
 library(shiny)
@@ -8,7 +8,7 @@ library(plotly)    # gráficos interactivos (zoom y datos al pasar el mouse)
 library(DT)        # tablas interactivas (buscar, ordenar, paginar)
 library(leaflet)   # mapas interactivos (nuevo)
 library(tidyverse)
-library(sf)        # los objetos de indicadores.rds son sf (columna geometry)
+library(sf)
 ################################################################################
 TITULO <- "Vizualizador de Fragmentación Social en Uruguay"
 
@@ -24,7 +24,7 @@ COLOR_NAVEGACION <- "#2E0A4E"   # barra de navegación de arriba (nuevo)
 FUENTE_TEXTO   <- "Inter"
 FUENTE_TITULOS <- "Oswald"
 
-### Codigo Estatico 
+### Codigo Estatico
 indicadores <- read_rds("data/processed/indicadores.rds")
 dptos <- read_rds("data/processed/departamentos.rds")
 
@@ -46,7 +46,7 @@ filtros <- list(
 por_defecto <- list(
   indicador    = "IFS",
   region       = filtros$regiones,
-  departamento = character(0),        # vacío = todos
+  departamento = character(0),
   nivel        = "Departamento"
 )
 
@@ -63,17 +63,32 @@ ui <- page_sidebar(
   # SIDEBAR
   sidebar = sidebar(
     title = "Filtros",
-    width = 350,   
+    width = 350,
 
-    # Componentes del IFS (columnas p_*) en gris e indentados en el menú de indicador
     tags$style(HTML('
       #indicador + .selectize-control .option[data-value^="p_"] {
         padding-left: 1.75rem;
         color: #6c757d;
       }
-      /* Mapa sin mapa base: fondo blanco en lugar del gris por defecto de leaflet */
       #mapa.leaflet-container {
         background: #fff;
+      }
+      #ranking thead td > div:first-child {
+        position: relative;
+      }
+      #ranking .glyphicon-remove-circle {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: #6c757d;
+        font-size: 1.1rem;
+        line-height: 1;
+        z-index: 2;
+      }
+      #ranking .glyphicon-remove-circle::before {
+        content: "\\00d7";
       }    ')),
 
     selectInput(
@@ -107,7 +122,7 @@ ui <- page_sidebar(
       choices  = filtros$niveles,
       selected = "Departamento",
       grid     = TRUE,
-      hide_min_max = TRUE   # arriba solo se muestra el nivel elegido
+      hide_min_max = TRUE
     ),
 
     # BOTONES
@@ -118,17 +133,36 @@ ui <- page_sidebar(
     p("Fuente: Censo 2023, INE", class = "mt-auto small text-muted")
   ),
 
-  # MAPA
-  card(
-    full_screen = TRUE,
-    leafletOutput("mapa")
+  layout_columns(
+    col_widths  = c(7, 5, 12),
+    row_heights = c(2, 1),
+
+    # MAPA
+    card(
+      full_screen = TRUE,
+      leafletOutput("mapa")
+    ),
+
+    # RANKING
+    card(
+      full_screen = TRUE,
+      card_header("Ranking"),
+      DTOutput("ranking")
+    ),
+
+    # COMPONENTES DEL IFS
+    card(
+      full_screen = TRUE,
+      card_header(textOutput("titulo_componentes", inline = TRUE)),
+      plotlyOutput("componentes")
+    )
   )
 )
 
 
 server <- function(input, output, session) {
 
-  # DEPARTAMENTO DEPENDE DE FILTRO REGION. 
+  # DEPARTAMENTO DEPENDE DE FILTRO REGION.
   observeEvent(input$region, ignoreNULL = FALSE, {
     opciones <- dptos |>
       filter(is.null(input$region) | REGION %in% input$region) |>
@@ -138,13 +172,12 @@ server <- function(input, output, session) {
     updateSelectizeInput(
       session, "departamento",
       choices  = opciones,
-      # conserva los departamentos ya elegidos que sigan siendo válidos
       selected = intersect(isolate(input$departamento), opciones)
     )
   })
 
 
-  #BOTONES. 
+  #BOTONES.
   aplicados <- reactiveVal(por_defecto)
 
   # Aplicar ejecuta los filtros
@@ -157,16 +190,16 @@ server <- function(input, output, session) {
     ))
   })
 
-  # Reestablecer vuelve a los valores por defecto. ReactiveVal hace que se actualice. 
+  # Reestablecer vuelve a los valores por defecto. aplicados hace que se actualice, borra el poligono elegido aunque no hayan cambiado los filtros.
   observeEvent(input$restablecer, {
     updateSelectInput(session, "indicador", selected = por_defecto$indicador)
     updateSelectInput(session, "region", selected = por_defecto$region)
     updateSelectizeInput(session, "departamento", selected = por_defecto$departamento)
     shinyWidgets::updateSliderTextInput(session, "nivel", selected = por_defecto$nivel)
     aplicados(por_defecto)
+    seleccionado(NULL)
   })
 
-  # Datos del mapa: nivel elegido + filtros ---------------------------------
   datos <- reactive({
     f <- aplicados()
     d <- indicadores[[f$nivel]]
@@ -184,7 +217,7 @@ server <- function(input, output, session) {
     }
 
     validate(need(nrow(d) > 0, "Ningún polígono cumple los filtros."))
-    
+
     d |>
       mutate(
         nombre = switch(f$nivel,
@@ -192,32 +225,197 @@ server <- function(input, output, session) {
           "Departamento" = NOMBDEPTO,
           "Sección"      = str_glue("{NOMBDEPTO} · Sección {SECC}"),
           "Segmento"     = str_glue("{NOMBDEPTO} · Secc. {SECC} · Seg. {SEG}")
-        ),
+        ) |>
+          as.character(),
         valor = .data[[f$indicador]]
       )
   })
 
-  # Mapa ----------------------------------------------------------------------
+  #  -----------------------------------------------------------
+  # Selector
+  seleccionado <- reactiveVal(NULL)
+
+  observeEvent(aplicados(), seleccionado(NULL))
+
+  observeEvent(input$mapa_shape_click, {
+    seleccionado(input$mapa_shape_click$id)
+  })
+
+  tabla_ranking <- reactive({
+    datos() |>
+      st_drop_geometry() |>
+      arrange(desc(valor)) |>
+      mutate(
+        Rank = row_number(),
+        across(any_of(c("REGION", "NOMBDEPTO")), as_factor)
+      ) |>
+      select(
+        Rank,
+        any_of(c(
+          "Región"          = "REGION",
+          "Departamento"    = "NOMBDEPTO",
+          "Sección censal"  = "SECC",
+          "Segmento censal" = "SEG"
+        )),
+        Valor = valor,
+        Población = POB,
+        nombre
+      )
+  })
+
+  observeEvent(input$ranking_rows_selected, ignoreNULL = FALSE, {
+    if (is.null(input$ranking_rows_selected)) {
+      fila <- which(tabla_ranking()$nombre == seleccionado())
+      if (length(fila) > 0) selectRows(proxy_tabla, fila)
+    } else {
+      seleccionado(tabla_ranking() |> slice(input$ranking_rows_selected) |> pull(nombre) |> unname())
+    }
+  })
+
+  output$ranking <- renderDT({
+    input$restablecer
+    es_ifs  <- aplicados()$indicador == "IFS"
+    oculta  <- which(names(tabla_ranking()) == "nombre") - 1
+
+    tabla <- tabla_ranking() |>
+      datatable(
+        rownames  = FALSE,
+        selection = "single",
+        filter    = "top",
+        class     = "compact stripe hover",
+        options   = list(
+          dom        = "tip",
+          pageLength = 15,
+          scrollX    = TRUE,
+          columnDefs = list(list(visible = FALSE, targets = oculta)),
+          language   = list(
+            info     = "_START_–_END_ de _TOTAL_",
+            infoFiltered = "(de _MAX_)",
+            zeroRecords  = "Sin resultados",
+            paginate = list(previous = "‹", `next` = "›")
+          )
+        )
+      ) |>
+      formatRound("Población", digits = 0, mark = ".")
+
+    if (es_ifs) {
+      tabla |> formatRound("Valor", digits = 2, dec.mark = ",")
+    } else {
+      tabla |> formatPercentage("Valor", digits = 1, dec.mark = ",")
+    }
+  })
+
+  observeEvent(seleccionado(), ignoreNULL = FALSE, {
+    proxy <- leafletProxy("mapa") |> clearGroup("seleccion")
+    req(seleccionado())
+
+    proxy |>
+      addPolylines(
+        data    = datos() |> filter(nombre == seleccionado()),
+        color   = "#000",
+        weight  = 3,
+        group   = "seleccion",
+        options = pathOptions(interactive = FALSE)
+      )
+  })
+
+  proxy_tabla <- dataTableProxy("ranking")
+
+  observeEvent(seleccionado(), ignoreNULL = FALSE, {
+    fila <- which(tabla_ranking()$nombre == seleccionado())
+
+    if (length(fila) == 0) {
+      selectRows(proxy_tabla, NULL)
+    } else if (!isTRUE(input$ranking_rows_selected == fila)) {
+      selectRows(proxy_tabla, fila)
+      selectPage(proxy_tabla, ceiling(fila / 15))
+    }
+  })
+
+  output$titulo_componentes <- renderText({
+    if (is.null(seleccionado())) {
+      "Componentes del IFS"
+    } else {
+      fila <- datos() |> st_drop_geometry() |> filter(nombre == seleccionado())
+      str_glue("Componentes del IFS · {seleccionado()} (IFS = {scales::number(fila$IFS, accuracy = 0.01, decimal.mark = \",\")})")
+    }
+  })
+
+  output$componentes <- renderPlotly({
+    validate(need(
+      seleccionado(),
+      "Hacé clic en un polígono del mapa o en una fila del ranking para ver qué componentes explican su IFS."
+    ))
+
+    componentes <- filtros$indicadores[-1]
+    nivel       <- aplicados()$nivel
+    plural      <- c("Región" = "las regiones", "Departamento" = "los departamentos",
+                     "Sección" = "las secciones", "Segmento" = "los segmentos")[[nivel]]
+
+    promedios <- indicadores[[nivel]] |>
+      st_drop_geometry() |>
+      summarise(across(starts_with("p_"), \(x) mean(x, na.rm = TRUE))) |>
+      pivot_longer(everything(), names_to = "componente", names_prefix = "p_",
+                   values_to = "promedio")
+
+    datos() |>
+      st_drop_geometry() |>
+      filter(nombre == seleccionado()) |>
+      select(starts_with("p_"), starts_with("z_")) |>
+      pivot_longer(everything(), names_to = c(".value", "componente"),
+                   names_pattern = "^(p|z)_(.*)") |>
+      left_join(promedios, by = "componente") |>
+      mutate(
+        etiqueta = names(componentes)[match(str_c("p_", componente), componentes)],
+        etiqueta = fct_reorder(etiqueta, z),
+        color    = if_else(z >= 0, "#ec4647", "#257de0"),
+        texto    = scales::number(z, accuracy = 0.01, decimal.mark = ","),
+        tooltip  = str_glue(
+          "<b>{etiqueta}</b><br>",
+          "Valor: {scales::percent(p, accuracy = 0.1, decimal.mark = \",\")}<br>",
+          "Promedio de {plural}: {scales::percent(promedio, accuracy = 0.1, decimal.mark = \",\")}<br>",
+          "Aporte al IFS: {texto}"
+        )
+      ) |>
+      plot_ly(
+        x = ~z, y = ~etiqueta, type = "bar", orientation = "h",
+        marker = list(color = ~color),
+        text = ~texto, textposition = "outside",
+        hovertext = ~tooltip,
+        hovertemplate = "%{hovertext}<extra></extra>"
+      ) |>
+      layout(
+        xaxis = list(title = "Aporte al IFS (desvíos respecto al promedio)", zeroline = TRUE),
+        yaxis = list(title = ""),
+        margin = list(l = 10, r = 40)
+      ) |>
+      config(displayModeBar = FALSE)
+  })
+
   output$mapa <- renderLeaflet({
     d   <- datos()
     f   <- aplicados()
     ind <- f$indicador
 
-    # La paleta se calcula con TODO el país en el nivel elegido (no solo con
-    # los polígonos filtrados): un mismo valor tiene el mismo color con o sin filtros.
     pal <- paleta(indicadores[[f$nivel]][[ind]], es_indice = ind == "IFS")
 
     leaflet(d) |>
       addPolygons(
+        layerId     = ~as.character(nombre),
         fillColor   = ~pal(valor),
         fillOpacity = 1,
-        color       = "white",   # borde fino entre polígonos
+        color       = "white",
         weight      = 0.5,
         label       = etiquetas(d, indicador = ind),
         labelOptions = labelOptions(textsize = "12px", direction = "auto"),
         highlightOptions = highlightOptions(
           weight = 2, color = "#333", bringToFront = TRUE
         )
+      ) |>
+      leyenda(
+        pal       = pal,
+        es_indice = ind == "IFS",
+        titulo    = names(filtros$indicadores)[filtros$indicadores == ind]
       )
   })
 

@@ -32,8 +32,35 @@ paleta <- function(x, es_indice, saturacion = 0.05) {
 
   pal <- colorNumeric(palette = degrade, domain = rango, na.color = "#d9d9d9")
 
-  # Recorta al rango antes de colorear (el tooltip sigue mostrando el valor real)
-  \(v) pal(pmin(pmax(v, rango[1]), rango[2]))
+  # Recorta al rango antes de colorear (el tooltip sigue mostrando el valor real).
+  # El rango queda guardado como atributo para armar la leyenda.
+  f <- \(v) pal(pmin(pmax(v, rango[1]), rango[2]))
+  attr(f, "rango") <- rango
+  f
+}
+
+# Leyenda del mapa: 5 cortes entre los percentiles de la paleta.
+# Los extremos llevan ≤ y ≥ porque la paleta satura más allá de esos valores.
+leyenda <- function(mapa, pal, es_indice, titulo) {
+  cortes <- attr(pal, "rango") |> (\(r) seq(r[1], r[2], length.out = 5))()
+
+  etiquetas_ley <- if (es_indice) {
+    scales::number(cortes, accuracy = 0.01, decimal.mark = ",")     # IFS: 2 decimales
+  } else {
+    scales::percent(cortes, accuracy = 0.1, decimal.mark = ",")     # componentes: %
+  }
+
+  etiquetas_ley <- etiquetas_ley |>
+    (\(x) c(str_c("≤ ", x[1]), x[2:4], str_c("≥ ", x[5])))()
+
+  mapa |>
+    addLegend(
+      position = "bottomright",
+      colors   = pal(cortes) |> rev(),
+      labels   = etiquetas_ley |> rev(),   # el valor más alto arriba
+      title    = titulo,
+      opacity  = 1
+    )
 }
 
 # Tooltip de cada polígono.
