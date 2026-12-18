@@ -175,20 +175,21 @@ ui <- page_sidebar(
       ),
 
       layout_columns(
-        col_widths  = c(7, 5, 12),
+        col_widths  = 12,
         row_heights = c(2, 1),
 
-        # MAPA
+        # MAPA, con el RANKING en un sidebar a la derecha (se arrastra el borde para cambiar el ancho)
         card(
           full_screen = TRUE,
-          leafletOutput("mapa")
-        ),
-
-        # RANKING
-        card(
-          full_screen = TRUE,
-          card_header("Ranking"),
-          DTOutput("ranking")
+          layout_sidebar(
+            sidebar = sidebar(
+              title    = "Ranking",
+              position = "right",
+              width    = 450,
+              DTOutput("ranking")
+            ),
+            leafletOutput("mapa")
+          )
         ),
 
         # COMPONENTES DEL IFS
