@@ -57,14 +57,8 @@ source("functions.R", local = TRUE)
 ################################################################################
 # INTERFAZ (UI)
 
-ui <- page_navbar(
+ui <- page_sidebar(
   title    = TITULO,
-  fillable = "Visualizador",
-
-  nav_panel(
-    "Visualizador",
-
-    layout_sidebar(
 
       # SIDEBAR
       sidebar = sidebar(
@@ -95,7 +89,21 @@ ui <- page_navbar(
           }
           #ranking .glyphicon-remove-circle::before {
             content: "\\00d7";
-          }    ')),
+          }
+          # /* Ventanas de ayuda: centradas, con scroll adentro */
+          # #shiny-modal .modal-dialog {
+          #   display: flex;
+          #   align-items: center;
+          #   min-height: calc(100% - 2 * var(--bs-modal-margin));
+          #   max-width: min(750px, 95vw);
+          # }
+          # #shiny-modal .modal-content {
+          #   max-height: 80vh;
+          # }
+          # #shiny-modal .modal-body {
+          #   overflow-y: auto;
+          # }
+        ')),
 
         selectInput(
           inputId  = "indicador",
@@ -104,7 +112,13 @@ ui <- page_navbar(
           selected = "IFS"
         ),
 
-        hr(),
+        div(
+          class = "small",
+          actionLink("ayuda", "Ayuda"), " · ",
+          actionLink("metodologia", "¿Qué es el IFS?")
+        ),
+
+        hr(style = "margin: -0.75rem 0;"),
 
         selectInput(
           inputId  = "region",
@@ -164,41 +178,8 @@ ui <- page_navbar(
         )
       )
     )
-  ),
-
-    nav_panel(
-    "¿Qué es el IFS?",
-    div(
-      id    = "IFS-ayuda",
-      class = "container py-4",
-      style = "max-width: 900px;",
-      tags$style(HTML("
-        #IFS-ayuda table { width: 100%; margin-bottom: 1rem; }
-        #IFS-ayuda th, #ayuda td { padding: .5rem; border-bottom: 1px solid #dee2e6; vertical-align: top; }
-      ")),
-      includeMarkdown("IFS.md")
-    )
-  ),
-  
-  
-  nav_panel(
-    "Ayuda",
-    div(
-      id    = "ayuda",
-      class = "container py-4",
-      style = "max-width: 900px;",
-      tags$style(HTML("
-        #ayuda table { width: 100%; margin-bottom: 1rem; }
-        #ayuda th, #ayuda td { padding: .5rem; border-bottom: 1px solid #dee2e6; vertical-align: top; }
-      ")),
-      includeMarkdown("ayuda.md")
-    )
-  ),
 
 
-
-
-)
 
 
 server <- function(input, output, session) {
@@ -217,6 +198,27 @@ server <- function(input, output, session) {
     )
   })
 
+  #LINKS
+  
+  observeEvent(input$ayuda, {
+    showModal(modalDialog(
+      title = "¿Cómo usar la App?",
+      includeMarkdown("ayuda.md"),
+      easyClose = TRUE,
+      size = "xl",
+      footer = modalButton("Cerrar")
+    ))
+  })
+
+  observeEvent(input$metodologia, {
+    showModal(modalDialog(
+      title = "¿Qué es el IFS?",
+      withMathJax(includeMarkdown("IFS.md")),
+      easyClose = TRUE,
+      size = "xl",
+      footer = modalButton("Cerrar")
+    ))
+  })
 
   #BOTONES.
   aplicados <- reactiveVal(por_defecto)
