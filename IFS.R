@@ -70,7 +70,7 @@ BASE_PER <- censo |>
     POB      = sum(W, na.rm = TRUE),
     estado_civil   = sum(W * (PERNA01 >= 18 & PEREC04 %in% c(1, 2, 4, 5, 6, 7)), na.rm = TRUE),
     POB18   = sum(W * (PERNA01 >= 18), na.rm = TRUE),
-    migrantes  = sum(W * (PERNA01 > 5 & PERMI05 == 2 & PERMI05_1 > 5), na.rm = TRUE),
+    migrantes  = sum(W * (PERNA01 > 5 & PERMI05_1 <= 5), na.rm = TRUE),
     POB05  = sum(W * (PERNA01 > 5), na.rm = TRUE),
     .by = c(REGION, DEPTO, SECC, SEG)
   )
