@@ -10,7 +10,7 @@ library(leaflet)   # mapas interactivos (nuevo)
 library(tidyverse)
 library(sf)
 ################################################################################
-TITULO <- "Vizualizador de Fragmentación Social en Uruguay"
+TITULO <- "Visualizador de Fragmentación Social en Uruguay"
 
 # COLORES
 COLOR_PRINCIPAL  <- "#5A189A"   # cajas de números, barras, botón, links
@@ -57,106 +57,147 @@ source("functions.R", local = TRUE)
 ################################################################################
 # INTERFAZ (UI)
 
-ui <- page_sidebar(
-  title = TITULO,
+ui <- page_navbar(
+  title    = TITULO,
+  fillable = "Visualizador",
 
-  # SIDEBAR
-  sidebar = sidebar(
-    title = "Filtros",
-    width = 350,
+  nav_panel(
+    "Visualizador",
 
-    tags$style(HTML('
-      #indicador + .selectize-control .option[data-value^="p_"] {
-        padding-left: 1.75rem;
-        color: #6c757d;
-      }
-      #mapa.leaflet-container {
-        background: #fff;
-      }
-      #ranking thead td > div:first-child {
-        position: relative;
-      }
-      #ranking .glyphicon-remove-circle {
-        position: absolute;
-        right: 8px;
-        top: 50%;
-        transform: translateY(-50%);
-        cursor: pointer;
-        color: #6c757d;
-        font-size: 1.1rem;
-        line-height: 1;
-        z-index: 2;
-      }
-      #ranking .glyphicon-remove-circle::before {
-        content: "\\00d7";
-      }    ')),
+    layout_sidebar(
 
-    selectInput(
-      inputId  = "indicador",
-      label    = "Indicador:",
-      choices  = filtros$indicadores,
-      selected = "IFS"
-    ),
+      # SIDEBAR
+      sidebar = sidebar(
+        title = "Filtros",
+        width = 350,
 
-    hr(),
+        tags$style(HTML('
+          #indicador + .selectize-control .option[data-value^="p_"] {
+            padding-left: 1.75rem;
+            color: #6c757d;
+          }
+          #mapa.leaflet-container {
+            background: #fff;
+          }
+          #ranking thead td > div:first-child {
+            position: relative;
+          }
+          #ranking .glyphicon-remove-circle {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #6c757d;
+            font-size: 1.1rem;
+            line-height: 1;
+            z-index: 2;
+          }
+          #ranking .glyphicon-remove-circle::before {
+            content: "\\00d7";
+          }    ')),
 
-    selectInput(
-      inputId  = "region",
-      label    = "Región:",
-      choices  = filtros$regiones,
-      selected = filtros$regiones,
-      multiple = TRUE
-    ),
+        selectInput(
+          inputId  = "indicador",
+          label    = "Indicador:",
+          choices  = filtros$indicadores,
+          selected = "IFS"
+        ),
 
-    selectizeInput(
-      inputId  = "departamento",
-      label    = "Departamento:",
-      choices  = filtros$departamentos,
-      multiple = TRUE,
-      options  = list(placeholder = "Todos")
-    ),
+        hr(),
 
-    shinyWidgets::sliderTextInput(
-      inputId  = "nivel",
-      label    = "Nivel de agregación:",
-      choices  = filtros$niveles,
-      selected = "Departamento",
-      grid     = TRUE,
-      hide_min_max = TRUE
-    ),
+        selectInput(
+          inputId  = "region",
+          label    = "Región:",
+          choices  = filtros$regiones,
+          selected = filtros$regiones,
+          multiple = TRUE
+        ),
 
-    # BOTONES
+        selectizeInput(
+          inputId  = "departamento",
+          label    = "Departamento:",
+          choices  = filtros$departamentos,
+          multiple = TRUE,
+          options  = list(placeholder = "Todos")
+        ),
 
-    actionButton("restablecer", "Restablecer filtros", class = "btn-outline-secondary w-100"),
-    actionButton("aplicar", "Aplicar filtros", class = "btn-primary w-100"),
+        shinyWidgets::sliderTextInput(
+          inputId  = "nivel",
+          label    = "Nivel de agregación:",
+          choices  = filtros$niveles,
+          selected = "Departamento",
+          grid     = TRUE,
+          hide_min_max = TRUE
+        ),
 
-    p("Fuente: Censo 2023, INE", class = "mt-auto small text-muted")
+        # BOTONES
+
+        actionButton("restablecer", "Restablecer filtros", class = "btn-outline-secondary w-100"),
+        actionButton("aplicar", "Aplicar filtros", class = "btn-primary w-100"),
+
+        p("Fuente: Censo 2023, INE", class = "mt-auto small text-muted")
+      ),
+
+      layout_columns(
+        col_widths  = c(7, 5, 12),
+        row_heights = c(2, 1),
+
+        # MAPA
+        card(
+          full_screen = TRUE,
+          leafletOutput("mapa")
+        ),
+
+        # RANKING
+        card(
+          full_screen = TRUE,
+          card_header("Ranking"),
+          DTOutput("ranking")
+        ),
+
+        # COMPONENTES DEL IFS
+        card(
+          full_screen = TRUE,
+          card_header(textOutput("titulo_componentes", inline = TRUE)),
+          plotlyOutput("componentes")
+        )
+      )
+    )
   ),
 
-  layout_columns(
-    col_widths  = c(7, 5, 12),
-    row_heights = c(2, 1),
-
-    # MAPA
-    card(
-      full_screen = TRUE,
-      leafletOutput("mapa")
-    ),
-
-    # RANKING
-    card(
-      full_screen = TRUE,
-      card_header("Ranking"),
-      DTOutput("ranking")
-    ),
-
-    # COMPONENTES DEL IFS
-    card(
-      full_screen = TRUE,
-      card_header(textOutput("titulo_componentes", inline = TRUE)),
-      plotlyOutput("componentes")
+    nav_panel(
+    "¿Qué es el IFS?",
+    div(
+      id    = "IFS-ayuda",
+      class = "container py-4",
+      style = "max-width: 900px;",
+      tags$style(HTML("
+        #IFS-ayuda table { width: 100%; margin-bottom: 1rem; }
+        #IFS-ayuda th, #ayuda td { padding: .5rem; border-bottom: 1px solid #dee2e6; vertical-align: top; }
+      ")),
+      includeMarkdown("IFS.md")
     )
-  )
+  ),
+  
+  
+  nav_panel(
+    "Ayuda",
+    div(
+      id    = "ayuda",
+      class = "container py-4",
+      style = "max-width: 900px;",
+      tags$style(HTML("
+        #ayuda table { width: 100%; margin-bottom: 1rem; }
+        #ayuda th, #ayuda td { padding: .5rem; border-bottom: 1px solid #dee2e6; vertical-align: top; }
+      ")),
+      includeMarkdown("ayuda.md")
+    )
+  ),
+
+
+
+
 )
 
 
@@ -421,4 +462,6 @@ server <- function(input, output, session) {
 
 }
 
+################################################################################
+# ARRANCAR LA APP
 shinyApp(ui, server)
