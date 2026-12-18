@@ -3,7 +3,7 @@
 # Paleta de color saturada en percentiles.
 # Devuelve una función que recibe valores y devuelve colores.
 #   - IFS (es_indice = TRUE): azul (bajo) - gris (0, el promedio) - rojo (alto)
-#   - Componentes (proporciones): lila claro (bajo) - COLOR_PRINCIPAL (alto).
+#   - Componentes (proporciones): lila claro (bajo) - lila oscuro (alto).
 #     Un solo tono, sin connotación de bueno/malo: solo indica "menos" o "más".
 # Los límites son los percentiles `saturacion` y 1 - `saturacion`: los valores
 # más extremos quedan con el color pleno y el resto gana contraste.
@@ -18,7 +18,7 @@ paleta <- function(x, es_indice, saturacion = 0.05) {
   if (diff(rango) == 0) rango <- c(0, 1)                 # todo vale 0
 
   degrade <- if (!es_indice) {
-    scales::gradient_n_pal(c("#f3eefa", COLOR_PRINCIPAL))
+    scales::gradient_n_pal(c("#f3eefa", "#5A189A"))
   } else {
     pos0 <- scales::rescale(0, from = rango)   # posición del 0 dentro del rango
     if (pos0 <= 0) {
