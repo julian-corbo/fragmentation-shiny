@@ -55,11 +55,22 @@ por_defecto <- list(
 # FUNCIONES
 
 source("functions.R", local = TRUE)
+
+
+app_theme <- bs_theme(
+  version = 5, bg = COLOR_FONDO, fg = COLOR_TEXTO,
+  primary = COLOR_PRINCIPAL, secondary = COLOR_SECUNDARIO,
+  base_font    = font_google(FUENTE_TEXTO,   local = FALSE),
+  heading_font = font_google(FUENTE_TITULOS, local = FALSE),
+  "navbar-bg"  = COLOR_NAVEGACION
+)
+
 ################################################################################
 # INTERFAZ (UI)
 
 ui <- page_sidebar(
   title    = TITULO,
+  theme = app_theme,
 
       # SIDEBAR
       sidebar = sidebar(
