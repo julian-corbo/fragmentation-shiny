@@ -15,14 +15,13 @@ TITULO <- "Visualizador de Fragmentación Social en Uruguay"
 # COLORES
 COLOR_PRINCIPAL  <- "#5A189A"   # cajas de números, barras, botón, links
 COLOR_SECUNDARIO <- "#9D4EDD"   # barras de participación
+COLOR_NAVBAR     <- "#5A189A"  # Color de la franja de titulo
 COLOR_FONDO      <- "#FFFFFF"   # fondo de la página
 COLOR_TEXTO      <- "#2E0A4E"   # color de las letras
-COLOR_NAVEGACION <- "#2E0A4E"   # barra de navegación de arriba (nuevo)
 
-# Tipografías. Cualquier nombre de https://fonts.google.com funciona, por ejemplo "Lato",
-# "Roboto Slab", "Playfair Display", "Space Mono" o "Caveat".
-FUENTE_TEXTO   <- "Inter"
-FUENTE_TITULOS <- "Oswald"
+# Tipografias 
+FUENTE_TEXTO   <- "Manrope"
+FUENTE_TITULOS <- "Nunito"
 
 ### Codigo Estatico
 indicadores <- read_rds("data/processed/indicadores.rds")
@@ -56,14 +55,54 @@ por_defecto <- list(
 
 source("functions.R", local = TRUE)
 
-
+# bs_theme_preview()
 app_theme <- bs_theme(
   version = 5, bg = COLOR_FONDO, fg = COLOR_TEXTO,
   primary = COLOR_PRINCIPAL, secondary = COLOR_SECUNDARIO,
+  "navbar-bg" = COLOR_NAVBAR, "select-color-item" = "#E0CFF5", 
+  "select-color-item-text" = COLOR_TEXTO,
+  "select-color-item-text" = COLOR_TEXTO,
+  "select-border-radius"   = "0.75rem",
+  "card-border-radius"   = "0.75rem",
+  "btn-border-radius"   = "0.75rem",
+  "input-border-radius"   = "0.75rem",
+  "modal-content-border-radius" = "0.75rem",
+  "border-radius" = "0.75rem",               
+  "bslib-sidebar-toggle-bg" = "#E0CFF5",     
+  "card-border-color" = "#FFFFF",
+  "bslib-sidebar-border" ="0px solid",
   base_font    = font_google(FUENTE_TEXTO,   local = FALSE),
-  heading_font = font_google(FUENTE_TITULOS, local = FALSE),
-  "navbar-bg"  = COLOR_NAVEGACION
-)
+  heading_font = font_google(FUENTE_TITULOS, local = FALSE)
+) |>
+  bs_add_rules("
+    /* Ícono de tabla en el botón del ranking */
+    /* La flecha se hace transparente, NO display: none: bslib espera que termine */
+    /* de girar para volver a mostrar el contenido del sidebar */
+    .bslib-sidebar-layout.sidebar-right > .collapse-toggle > .collapse-icon {
+      position: absolute;
+      opacity: 0 !important;
+    }
+    .bslib-sidebar-layout.sidebar-right > .collapse-toggle::before {
+      content: '';
+      width: 1rem;
+      height: 1rem;
+      background-color: currentColor;
+      mask: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M0 2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm15 2h-4v3h4zm0 4h-4v3h4zm0 4h-4v3h3a1 1 0 0 0 1-1zm-5 3v-3H6v3zm-5 0v-3H1v2a1 1 0 0 0 1 1zm-4-4h4V8H1zm0-4h4V4H1zm5-3v3h4V4zm4 4H6v3h4z%22/%3E%3C/svg%3E') center / contain no-repeat;
+      transition: transform 0.15s ease;
+    }
+    .bslib-sidebar-layout.sidebar-right > .collapse-toggle:hover {
+      background-color: transparent !important;   /* sin fondo lila */
+    }
+    .bslib-sidebar-layout.sidebar-right > .collapse-toggle:hover::before {
+      transform: scale(1.3);   /* se agranda al pasar el mouse */
+    }
+    /* DESACTIVADA: línea para agrandar o achicar los sidebars
+    .bslib-sidebar-resize-handle .resize-indicator {
+      background-color: #9D4EDD !important;
+      opacity: 1 !important;
+    }
+    */
+  ")
 
 ################################################################################
 # INTERFAZ (UI)
@@ -74,7 +113,7 @@ ui <- page_sidebar(
 
       # SIDEBAR
       sidebar = sidebar(
-        title = "Filtros",
+        title = NULL,
         width = 350,
 
         tags$style(HTML('
@@ -102,19 +141,6 @@ ui <- page_sidebar(
           #ranking .glyphicon-remove-circle::before {
             content: "\\00d7";
           }
-          # /* Ventanas de ayuda: centradas, con scroll adentro */
-          # #shiny-modal .modal-dialog {
-          #   display: flex;
-          #   align-items: center;
-          #   min-height: calc(100% - 2 * var(--bs-modal-margin));
-          #   max-width: min(750px, 95vw);
-          # }
-          # #shiny-modal .modal-content {
-          #   max-height: 80vh;
-          # }
-          # #shiny-modal .modal-body {
-          #   overflow-y: auto;
-          # }
         ')),
 
         selectInput(
@@ -131,12 +157,6 @@ ui <- page_sidebar(
             label = span("Calcular IFS sobre lo filtrado", class = "small text-muted"),
             value = por_defecto$solo_visibles
           )
-        ),
-
-        div(
-          class = "small",
-          actionLink("ayuda", "Ayuda"), " · ",
-          actionLink("metodologia", "¿Qué es el IFS?")
         ),
 
         hr(style = "margin: -0.75rem 0;"),
@@ -171,7 +191,13 @@ ui <- page_sidebar(
         actionButton("restablecer", "Restablecer filtros", class = "btn-outline-secondary w-100"),
         actionButton("aplicar", "Aplicar filtros", class = "btn-primary w-100"),
 
-        p("Fuente: Censo 2023, INE", class = "mt-auto small text-muted")
+        p("Fuente: Censo 2023, INE", class = "mt-auto small text-muted"),
+
+        div(
+          class = "small",
+          actionLink("ayuda", "Ayuda"), " · ",
+          actionLink("metodologia", "¿Qué es el IFS?")
+        ),
       ),
 
       layout_columns(
@@ -183,9 +209,10 @@ ui <- page_sidebar(
           full_screen = TRUE,
           layout_sidebar(
             sidebar = sidebar(
-              title    = "Ranking",
+              title    = NULL,
               position = "right",
               width    = 450,
+              padding  = c("0rem", "0.5rem", "1.5rem", "3rem"), 
               DTOutput("ranking")
             ),
             leafletOutput("mapa")
@@ -194,7 +221,7 @@ ui <- page_sidebar(
 
         # COMPONENTES DEL IFS
         card(
-          full_screen = TRUE,
+          full_screen = FALSE,
           card_header(textOutput("titulo_componentes", inline = TRUE)),
           plotlyOutput("componentes")
         )
@@ -336,8 +363,8 @@ server <- function(input, output, session) {
         any_of(c(
           "Región"          = "REGION",
           "Departamento"    = "NOMBDEPTO",
-          "Sección censal"  = "SECC",
-          "Segmento censal" = "SEG"
+          "Sección"         = "SECC",
+          "Segmento"        = "SEG"
         )),
         Valor = valor,
         Población = POB,
@@ -466,13 +493,21 @@ server <- function(input, output, session) {
       plot_ly(
         x = ~z, y = ~etiqueta, type = "bar", orientation = "h",
         marker = list(color = ~color),
-        text = ~texto, textposition = "outside",
+        text = ~str_c("<b>", texto, "</b>"), textposition = "outside",
+        textfont = list(color = ~color),
         hovertext = ~tooltip,
         hovertemplate = "%{hovertext}<extra></extra>"
       ) |>
       layout(
-        xaxis = list(title = "Aporte al IFS (desvíos respecto al promedio)", zeroline = TRUE),
-        yaxis = list(title = ""),
+        xaxis = list(
+          title          = "Aporte al IFS (desvíos respecto al promedio)",
+          showticklabels = FALSE,   # sin números en el eje
+          showgrid       = FALSE,   # sin grilla
+          zeroline       = TRUE     # línea del 0, el promedio
+        ),
+        yaxis = list(title = "", showgrid = FALSE),
+        paper_bgcolor = "transparent",
+        plot_bgcolor  = "transparent",
         margin = list(l = 10, r = 40)
       ) |>
       config(displayModeBar = FALSE)
