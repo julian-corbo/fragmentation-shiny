@@ -14,6 +14,7 @@
 - **Indicador:** el Índice de Fragmentación Social (IFS) o uno de sus cuatro componentes. 
 - **Región** y **Departamento:** limitan el mapa a una parte del país. Al elegir una región, la lista de departamentos muestra solo los de esa región. Si dejás Departamento vacío, se muestran todos.
 - **Nivel de agregación:** el tamaño de las unidades del mapa: región, departamento, sección censal o segmento censal.
+- **Calcular IFS sobre lo filtrado:** si está apagado, cada unidad se compara con todo el país. Si está prendido, se compara solo con las que cumplen los filtros.
 
 Los cambios se ven recién al tocar **Aplicar filtros**. **Restablecer filtros** vuelve a los valores iniciales.
 
@@ -57,7 +58,7 @@ Cada barra muestra cuánto aporta un componente al IFS de la unidad elegida. Las
 - **Barra roja:** el componente está por encima del promedio y suma fragmentación.
 - **Barra azul:** está por debajo del promedio y la resta.
 
-Al pasar el mouse sobre una barra se ven el porcentaje de la unidad y el promedio del país.
+Al pasar el mouse sobre una barra se ven el porcentaje de la unidad y el promedio del grupo con el que se compara.
 
 </div>
 

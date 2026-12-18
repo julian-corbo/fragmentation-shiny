@@ -50,6 +50,8 @@ $$\text{IFS} = z_{\text{sin pareja}} + z_{\text{unipersonales}} + z_{\text{no pr
 
 Los cuatro componentes pesan lo mismo en el índice.
 
+Si se activa **Calcular IFS sobre lo filtrado**, el promedio y el desvío se calculan con las unidades que cumplen los filtros en lugar de todo el país. En ese caso, un IFS de 0 es el promedio del grupo filtrado.
+
 </div>
 
 <!-- PESTAÑA: Cómo se interpreta -->

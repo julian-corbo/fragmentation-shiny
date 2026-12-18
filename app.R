@@ -47,7 +47,8 @@ por_defecto <- list(
   indicador    = "IFS",
   region       = filtros$regiones,
   departamento = character(0),
-  nivel        = "Departamento"
+  nivel        = "Departamento",
+  solo_visibles = FALSE
 )
 
 ################################################################################
@@ -110,6 +111,15 @@ ui <- page_sidebar(
           label    = "Indicador:",
           choices  = filtros$indicadores,
           selected = "IFS"
+        ),
+
+        div(
+          style = "margin: -1rem 0;",   # acerca el interruptor al selector
+          input_switch(
+            id    = "solo_visibles",
+            label = span("Calcular IFS sobre lo filtrado", class = "small text-muted"),
+            value = por_defecto$solo_visibles
+          )
         ),
 
         div(
@@ -229,7 +239,8 @@ server <- function(input, output, session) {
       indicador    = input$indicador,
       region       = input$region,
       departamento = input$departamento,
-      nivel        = input$nivel
+      nivel        = input$nivel,
+      solo_visibles = input$solo_visibles
     ))
   })
 
@@ -239,6 +250,7 @@ server <- function(input, output, session) {
     updateSelectInput(session, "region", selected = por_defecto$region)
     updateSelectizeInput(session, "departamento", selected = por_defecto$departamento)
     shinyWidgets::updateSliderTextInput(session, "nivel", selected = por_defecto$nivel)
+    update_switch("solo_visibles", value = por_defecto$solo_visibles)
     aplicados(por_defecto)
     seleccionado(NULL)
   })
@@ -260,6 +272,21 @@ server <- function(input, output, session) {
     }
 
     validate(need(nrow(d) > 0, "Ningún polígono cumple los filtros."))
+
+    # Por defecto los z comparan con todo el país (vienen de IFS.R).
+    # Con el switch activado se recalculan solo con las unidades filtradas.
+    if (f$solo_visibles) {
+      d <- d |>
+        mutate(
+          across(starts_with("p_"), \(x) scale(x)[, 1], .names = "{str_replace(.col, '^p_', 'z_')}"),
+          IFS = z_estado_civil + z_migrantes + z_no_propietarios + z_unipersonal
+        )
+
+      validate(need(
+        any(is.finite(d$IFS)),
+        "Para calcular el IFS solo con las unidades filtradas se necesitan al menos dos. Ampliá los filtros o desactivá la opción."
+      ))
+    }
 
     d |>
       mutate(
@@ -395,7 +422,11 @@ server <- function(input, output, session) {
     plural      <- c("Región" = "las regiones", "Departamento" = "los departamentos",
                      "Sección" = "las secciones", "Segmento" = "los segmentos")[[nivel]]
 
-    promedios <- indicadores[[nivel]] |>
+    # El promedio sale del mismo grupo con el que se calculó el IFS
+    solo_visibles <- aplicados()$solo_visibles
+    if (solo_visibles) plural <- str_c(plural, " filtrad", if (str_starts(plural, "las")) "as" else "os")
+
+    promedios <- (if (solo_visibles) datos() else indicadores[[nivel]]) |>
       st_drop_geometry() |>
       summarise(across(starts_with("p_"), \(x) mean(x, na.rm = TRUE))) |>
       pivot_longer(everything(), names_to = "componente", names_prefix = "p_",
@@ -440,7 +471,9 @@ server <- function(input, output, session) {
     f   <- aplicados()
     ind <- f$indicador
 
-    pal <- paleta(indicadores[[f$nivel]][[ind]], es_indice = ind == "IFS")
+    # Los colores se cortan con el mismo grupo con el que se calculó el IFS
+    base <- if (f$solo_visibles && ind == "IFS") d else indicadores[[f$nivel]]
+    pal  <- paleta(base[[ind]], es_indice = ind == "IFS")
 
     leaflet(d) |>
       addPolygons(
