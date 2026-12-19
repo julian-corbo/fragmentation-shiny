@@ -26,7 +26,7 @@ Esta se operacionaliza con el Índice de Fragmentación Social (IFS) propuesto p
 <tr><th>Dimensión</th><th>Componente</th><th>Qué mide</th></tr>
 </thead>
 <tbody>
-<tr><td rowspan="2">Estabilidad familiar</td><td><strong>Sin pareja</strong></td><td>Porcentaje de personas de 18 o más años que no contaban con una relación conyugal o de pareja al interior del hogar.</td></tr>
+<tr><td rowspan="2">Estabilidad familiar</td><td><strong>Sin pareja</strong></td><td>Porcentaje de adultos solteros, divorciados, separados legalmente o viudos.</td></tr>
 <tr><td><strong>Hogares unipersonales</strong></td><td>Porcentaje de hogares conformados por una persona.</td></tr>
 <tr class="border-top"><td rowspan="2">Movilidad residencial</td><td><strong>No propietarios</strong></td><td>Porcentaje de hogares ocupados por no propietarios de vivienda.</td></tr>
 <tr><td><strong>Migrantes</strong></td><td>Porcentaje de población migrante: individuos mayores de 5 años de edad que 5 años antes de la realización del censo residían en otra localidad, otro departamento u otro país.</td></tr>
