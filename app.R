@@ -7,6 +7,7 @@ library(bslib)
 library(plotly)    # gráficos interactivos (zoom y datos al pasar el mouse)
 library(DT)        # tablas interactivas (buscar, ordenar, paginar)
 library(leaflet)   # mapas interactivos (nuevo)
+library(markdown)  
 library(tidyverse)
 library(sf)
 ################################################################################
@@ -82,7 +83,7 @@ app_theme <- bs_theme(
       position: absolute;
       opacity: 0 !important;
     }
-    .bslib-sidebar-layout.sidebar-right > .collapse-toggle::before {
+    .bslib-sidebar-layout.sidebar-right > .collapse-toggle:before {
       content: '';
       width: 1rem;
       height: 1rem;
@@ -93,7 +94,7 @@ app_theme <- bs_theme(
     .bslib-sidebar-layout.sidebar-right > .collapse-toggle:hover {
       background-color: transparent !important;   /* sin fondo lila */
     }
-    .bslib-sidebar-layout.sidebar-right > .collapse-toggle:hover::before {
+    .bslib-sidebar-layout.sidebar-right > .collapse-toggle:hover:before {
       transform: scale(1.3);   /* se agranda al pasar el mouse */
     }
     /* DESACTIVADA: línea para agrandar o achicar los sidebars
@@ -138,7 +139,7 @@ ui <- page_sidebar(
             line-height: 1;
             z-index: 2;
           }
-          #ranking .glyphicon-remove-circle::before {
+          #ranking .glyphicon-remove-circle:before {
             content: "\\00d7";
           }
         ')),
