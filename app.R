@@ -53,7 +53,7 @@ por_defecto <- list(
 ################################################################################
 # FUNCIONES
 
-source("functions.R", local = TRUE)
+source("R/functions.R", local = TRUE)
 
 # bs_theme_preview()
 app_theme <- bs_theme(
@@ -252,7 +252,7 @@ server <- function(input, output, session) {
   observeEvent(input$ayuda, {
     showModal(modalDialog(
       title = "¿Cómo usar la App?",
-      includeMarkdown("ayuda.md"),
+      includeMarkdown("text/ayuda.md"),
       easyClose = TRUE,
       size = "xl",
       footer = modalButton("Cerrar")
@@ -262,7 +262,7 @@ server <- function(input, output, session) {
   observeEvent(input$metodologia, {
     showModal(modalDialog(
       title = "¿Qué es el IFS?",
-      withMathJax(includeMarkdown("IFS.md")),
+      withMathJax(includeMarkdown("text/IFS.md")),
       easyClose = TRUE,
       size = "xl",
       footer = modalButton("Cerrar")
